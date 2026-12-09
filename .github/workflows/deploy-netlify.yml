@@ -1,18 +1,7 @@
-name: Deploy CareerLift Global sitemap to Netlify
+name: Manual CareerLift Global Netlify sitemap recovery
 
-# The push trigger is also the controlled manual recovery path for the existing
-# Blogger WebSub callback and candidate-planner dispatch integration.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "netlify/functions/**"
-      - "careerlift-sitemap/scripts/**"
-      - "careerlift-sitemap/static-urls.txt"
-      - ".github/workflows/deploy-netlify.yml"
-  schedule:
-    - cron: "*/5 * * * *"
 
 permissions:
   contents: read
@@ -39,66 +28,10 @@ jobs:
       - name: Run offline regression tests
         run: python -m unittest discover -s careerlift-sitemap/tests -v
 
-      - name: Check Blogger latest feed for new posts
-        id: detect
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          if [ "$EVENT_NAME" != "schedule" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Manual or code-change run: forcing a complete sitemap rebuild and function deployment."
-          else
-            python careerlift-sitemap/scripts/check_new_posts.py --site "https://www.careerliftglobal.com" --feed "https://www.careerliftglobal.com/feeds/posts/default?alt=atom&max-results=25" --sitemap "https://effervescent-concha-70a086.netlify.app/sitemap.xml" | tee detection.log
-            if grep -q '^changed=true$' detection.log; then
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "changed=false" >> "$GITHUB_OUTPUT"
-            fi
-          fi
-
-      - name: Trigger Facebook feed refresh when Blogger feed changes
-        if: steps.detect.outputs.changed == 'true'
-        continue-on-error: true
-        env:
-          CAREERLIFT_DISPATCH_TOKEN: ${{ secrets.CAREERLIFT_DISPATCH_TOKEN }}
-        run: |
-          python - <<'PY'
-          import json, os, sys, urllib.error, urllib.request
-          token = os.environ.get("CAREERLIFT_DISPATCH_TOKEN", "")
-          if not token:
-              print("Facebook feed fallback skipped: CAREERLIFT_DISPATCH_TOKEN is not configured.")
-              sys.exit(0)
-          request = urllib.request.Request(
-              "https://api.github.com/repos/theos250/clg-content-engine/dispatches",
-              data=json.dumps({
-                  "event_type": "blogger_post_published",
-                  "client_payload": {"source": "five_minute_feed_fallback"}
-              }).encode(),
-              headers={
-                  "Accept": "application/vnd.github+json",
-                  "Authorization": f"Bearer {token}",
-                  "X-GitHub-Api-Version": "2022-11-28",
-                  "Content-Type": "application/json",
-                  "User-Agent": "CareerLiftGlobal-FeedFallback"
-              },
-              method="POST",
-          )
-          try:
-              with urllib.request.urlopen(request, timeout=20) as response:
-                  print(f"Facebook feed fallback dispatch accepted (HTTP {response.status}).")
-          except urllib.error.HTTPError as error:
-              print(f"WARNING: Facebook feed fallback dispatch rejected (HTTP {error.code}); sitemap deployment continues.")
-          except Exception as error:
-              print(f"WARNING: Facebook feed fallback dispatch failed ({type(error).__name__}); sitemap deployment continues.")
-          PY
-
       - name: Discover published posts and generate sitemap
-        if: steps.detect.outputs.changed == 'true'
         run: python careerlift-sitemap/scripts/generate_sitemap.py --site "https://www.careerliftglobal.com" --feed "https://www.careerliftglobal.com/feeds/posts/default?alt=atom&max-results=25" --static-urls careerlift-sitemap/static-urls.txt --output public/sitemap.xml --min-posts 800
 
       - name: Validate sitemap payload
-        if: steps.detect.outputs.changed == 'true'
         run: |
           test -s public/sitemap.xml
           python -c "import xml.etree.ElementTree as ET; r=ET.parse('public/sitemap.xml').getroot(); assert r.tag == '{http://www.sitemaps.org/schemas/sitemap/0.9}urlset'; assert len(r) >= 800; print(f'Validated {len(r)} sitemap URLs')"
@@ -115,8 +48,7 @@ jobs:
           fi
           touch public/.nojekyll
 
-      - name: Deploy sitemap and WebSub callback to Netlify
-        if: steps.detect.outputs.changed == 'true'
+      - name: Deploy legacy sitemap mirror and callback to Netlify
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
@@ -127,5 +59,3 @@ jobs:
             exit 1
           fi
           npx --yes netlify-cli@23 deploy --prod --dir=public --functions=netlify/functions --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN"
-
-# Dispatch verification retry after CAREERLIFT_DISPATCH_TOKEN permission update.

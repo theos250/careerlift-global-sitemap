@@ -1,9 +1,7 @@
-name: Subscribe CareerLift Global Blogger feed to WebSub
+name: Manually subscribe CareerLift Global Blogger feed to WebSub
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * *"
 
 permissions:
   contents: read
