@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Unsubscribe the retired Netlify callback from Blogger WebSub."""
+"""Unsubscribe the retired Netlify callback from Blogger WebSub.
+
+This is a one-time retirement action; the direct sitemap monitor is now primary.
+"""
 from __future__ import annotations
 
 import sys
