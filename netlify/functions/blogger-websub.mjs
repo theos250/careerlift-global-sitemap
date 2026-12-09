@@ -141,7 +141,40 @@ export default async (request) => {
       githubStatus: 204,
       responseStatus: 202,
     });
-    return response(202, "Sitemap refresh requested");
+
+    // Trigger the separate CareerLift Facebook feed planner. This only reads
+    // Blogger and creates a GitHub Actions artifact; it never publishes.
+    const facebookResponse = await fetch(
+      "https://api.github.com/repos/theos250/clg-content-engine/dispatches",
+      {
+        method: "POST",
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+          "User-Agent": "CareerLiftGlobal-WebSub-Bridge",
+        },
+        body: JSON.stringify({
+          event_type: "blogger_post_published",
+          client_payload: { source: "blogger_websub" },
+        }),
+      },
+    );
+
+    if (facebookResponse.status !== 204) {
+      logEvent("facebook_feed_dispatch_rejected", {
+        githubStatus: facebookResponse.status,
+        responseStatus: 502,
+      });
+      return response(502, "Sitemap refresh requested; Facebook feed refresh dispatch failed");
+    }
+
+    logEvent("facebook_feed_dispatch_accepted", {
+      githubStatus: 204,
+      responseStatus: 202,
+    });
+    return response(202, "Sitemap and Facebook feed refreshes requested");
   } catch (error) {
     logEvent("workflow_dispatch_error", {
       errorName: error instanceof Error ? error.name : "UnknownError",
