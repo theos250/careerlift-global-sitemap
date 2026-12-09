@@ -1,7 +1,10 @@
-name: Manually subscribe CareerLift Global Blogger feed to WebSub
+name: Subscribe or renew CareerLift Global Blogger WebSub notifications
 
 on:
   workflow_dispatch:
+  # Blogger WebSub leases last seven days; renew daily at 08:17 Kigali time.
+  schedule:
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
