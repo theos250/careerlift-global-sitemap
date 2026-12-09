@@ -127,3 +127,5 @@ jobs:
             exit 1
           fi
           npx --yes netlify-cli@23 deploy --prod --dir=public --functions=netlify/functions --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN"
+
+# Dispatch verification retry after CAREERLIFT_DISPATCH_TOKEN permission update.
