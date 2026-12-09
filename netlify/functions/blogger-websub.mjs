@@ -147,10 +147,10 @@ export default async (request) => {
     });
     return response(202, "Facebook candidate-plan refresh requested");
   } catch (error) {
-    logEvent("workflow_dispatch_error", {
+    logEvent("facebook_feed_dispatch_error", {
       errorName: error instanceof Error ? error.name : "UnknownError",
       responseStatus: 502,
     });
-    return response(502, "Could not trigger sitemap refresh");
+    return response(502, "Could not trigger Facebook candidate-plan refresh");
   }
 };
