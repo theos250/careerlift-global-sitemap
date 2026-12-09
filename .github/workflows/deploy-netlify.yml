@@ -48,14 +48,50 @@ jobs:
           fi
           touch public/.nojekyll
 
+      - name: Verify Netlify site ID and token access
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          token = os.environ.get("NETLIFY_AUTH_TOKEN", "")
+          site_id = os.environ.get("NETLIFY_SITE_ID", "")
+          if not token or not site_id:
+              raise SystemExit("Missing NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID GitHub Actions secret.")
+
+          request = Request(
+              f"https://api.netlify.com/api/v1/sites/{site_id}",
+              headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+          )
+          try:
+              with urlopen(request, timeout=20) as response:
+                  site = json.loads(response.read().decode("utf-8"))
+          except HTTPError as error:
+              if error.code in (401, 403, 404):
+                  raise SystemExit(
+                      f"Netlify site access check failed with HTTP {error.code}. "
+                      "Verify NETLIFY_SITE_ID is the actual Site ID and NETLIFY_AUTH_TOKEN "
+                      "belongs to an account/team with access to that site."
+                  )
+              raise SystemExit(f"Netlify site access check failed with HTTP {error.code}.")
+          except URLError as error:
+              raise SystemExit(f"Could not reach the Netlify API: {error.reason}")
+
+          if site.get("id") != site_id:
+              raise SystemExit("Netlify API returned a different site ID; refusing deployment.")
+          print(f"Netlify site access verified: {site.get('name', 'site')} ({site_id}).")
+          PY
+
       - name: Deploy legacy sitemap mirror and callback to Netlify
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
         run: |
           set -euo pipefail
-          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
-            echo "::error::Existing NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID secrets are required."
-            exit 1
-          fi
           npx --yes netlify-cli@23 deploy --prod --dir=public --functions=netlify/functions --site="$NETLIFY_SITE_ID" --auth="$NETLIFY_AUTH_TOKEN"
