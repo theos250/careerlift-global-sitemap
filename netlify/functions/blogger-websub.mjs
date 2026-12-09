@@ -18,8 +18,7 @@ function isExpectedTopic(value) {
 }
 
 const OWNER = "theos250";
-const REPO = "careerlift-global-sitemap";
-const WORKFLOW = "deploy-netlify.yml";
+const REPO = "clg-content-engine";
 const MAX_BODY_BYTES = 1_000_000;
 
 function logEvent(event, details = {}) {
@@ -114,38 +113,10 @@ export default async (request) => {
   logEvent("notification_signature_accepted", { bodyBytes: rawBody.length });
 
   try {
-    const githubResponse = await fetch(
-      `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`,
-      {
-        method: "POST",
-        headers: {
-          "Accept": "application/vnd.github+json",
-          "Authorization": `Bearer ${token}`,
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json",
-          "User-Agent": "CareerLiftGlobal-WebSub-Bridge",
-        },
-        body: JSON.stringify({ ref: "main" }),
-      },
-    );
-
-    if (githubResponse.status !== 204) {
-      logEvent("workflow_dispatch_rejected", {
-        githubStatus: githubResponse.status,
-        responseStatus: 502,
-      });
-      return response(502, "Could not trigger sitemap refresh");
-    }
-
-    logEvent("workflow_dispatch_accepted", {
-      githubStatus: 204,
-      responseStatus: 202,
-    });
-
-    // Trigger the separate CareerLift Facebook feed planner. This only reads
-    // Blogger and creates a GitHub Actions artifact; it never publishes.
+    // Trigger only the private content-engine's dry-run candidate planner.
+    // Netlify sitemap deployment remains a separate, manual recovery action.
     const facebookResponse = await fetch(
-      "https://api.github.com/repos/theos250/clg-content-engine/dispatches",
+      `https://api.github.com/repos/${OWNER}/${REPO}/dispatches`,
       {
         method: "POST",
         headers: {
@@ -167,14 +138,14 @@ export default async (request) => {
         githubStatus: facebookResponse.status,
         responseStatus: 502,
       });
-      return response(502, "Sitemap refresh requested; Facebook feed refresh dispatch failed");
+      return response(502, "Could not trigger Facebook candidate-plan refresh");
     }
 
     logEvent("facebook_feed_dispatch_accepted", {
       githubStatus: 204,
       responseStatus: 202,
     });
-    return response(202, "Sitemap and Facebook feed refreshes requested");
+    return response(202, "Facebook candidate-plan refresh requested");
   } catch (error) {
     logEvent("workflow_dispatch_error", {
       errorName: error instanceof Error ? error.name : "UnknownError",
