@@ -1,50 +1,63 @@
-# Blogger WebSub dispatch to the Facebook feed planner
+# Blogger WebSub dispatch to the Facebook candidate planner
 
-The existing Netlify `blogger-websub` callback continues to verify Blogger's
-WebSub challenge and validate the HMAC signature before dispatching workflows.
+The Netlify `blogger-websub` callback verifies Blogger's WebSub challenge and
+validates the HMAC signature on every notification. After a valid notification
+it sends one `repository_dispatch` event named `blogger_post_published` to
+`theos250/clg-content-engine`.
 
-After an authenticated notification it now:
-1. Dispatches the existing sitemap deployment workflow in this repository.
-2. Sends a `repository_dispatch` event named `blogger_post_published` to
-   `theos250/clg-content-engine`.
+The target workflow fetches CareerLift's public Blogger feed and uploads a
+15-slot daily Facebook candidate-plan artifact. It does not publish to
+Facebook, create a remote Facebook schedule, write to Blogger, or deploy the
+Netlify sitemap. Netlify sitemap deployment remains a separate manual recovery
+action.
 
-The target workflow only fetches the public Blogger feed and uploads a
-15-slot daily Facebook candidate-plan artifact. It does not publish to Facebook.
+## Required Netlify environment variables
 
-## Required token configuration
+Configure these under the Netlify site's **Project configuration →
+Environment variables**:
 
-Use the secret/environment variable name `CAREERLIFT_DISPATCH_TOKEN`.
-Do not use the `GITHUB_` prefix; GitHub reserves that prefix for its own
-Actions variables and secrets.
-
-Configure the same fine-grained GitHub token in both places:
-- GitHub Actions repository secret `CAREERLIFT_DISPATCH_TOKEN` in
+- `WEBSUB_SECRET`: a random secret of at least 32 characters. The same value
+  must be stored as a GitHub Actions repository secret in
   `theos250/careerlift-global-sitemap`.
-- Netlify environment variable `CAREERLIFT_DISPATCH_TOKEN` for the
-  `effervescent-concha-70a086` site.
+- `CAREERLIFT_DISPATCH_TOKEN`: a fine-grained GitHub personal access token
+  restricted to `theos250/clg-content-engine`, with **Contents: Read and
+  write** permission. The token is used only to dispatch the dry-run planner.
+  It does not require access to the sitemap repository, Actions, Administration,
+  or organization settings.
 
-The token must include both repositories:
-- `theos250/careerlift-global-sitemap` with Actions: read and write, for
-  the existing workflow dispatch.
-- `theos250/clg-content-engine` with Contents: read and write, for
-  repository dispatch.
+Never commit either value, print it in logs, or paste it into chat. If the
+GitHub API returns HTTP 404, check that the token's repository access includes
+the private `clg-content-engine` repository and that Contents write permission
+is enabled.
 
-Keep the token in secret/environment-variable storage only; never commit it
-or print it in logs.
+## Netlify deployment credentials
 
-If the token cannot dispatch the second event, the function returns HTTP 502
-after logging a status-only failure event so the WebSub hub can retry. No
-credential or notification payload is logged.
+The separate manual Netlify deployment workflow uses GitHub Actions secrets:
+
+- `NETLIFY_AUTH_TOKEN`: a Netlify personal access token with access to the
+  existing site.
+- `NETLIFY_SITE_ID`: the actual Site ID from Netlify Site configuration →
+  General → Site details. Do not use the site's display name or URL slug.
+
+A `Project not found` deployment error means the Site ID is incorrect or the
+token cannot access that site. Verify both values in Netlify; do not paste the
+token into chat.
 
 ## Activation and verification
 
-After deploying the updated function:
-- Confirm Blogger WebSub GET verification is accepted.
-- Publish a harmless test post or use a controlled feed update.
-- Confirm Netlify logs show `notification_signature_accepted` and
-  `facebook_feed_dispatch_accepted`.
-- Confirm the content-engine workflow runs from a `repository_dispatch`
-  event and uploads `careerlift-facebook-daily-candidate-plan`.
+1. Successfully deploy the Netlify function with the manual Netlify recovery
+   workflow.
+2. Confirm the Netlify environment variables are set.
+3. Run **Actions → Subscribe or renew CareerLift Global Blogger WebSub
+   notifications → Run workflow** once.
+4. Confirm the WebSub hub completes the callback verification challenge.
+5. Publish a harmless test Blogger post and confirm the Netlify function logs
+   show `notification_signature_accepted` and
+   `facebook_feed_dispatch_accepted`.
+6. Confirm `theos250/clg-content-engine` records a
+   `repository_dispatch` run and uploads
+   `careerlift-facebook-daily-candidate-plan`.
 
-The workflow refresh is a planning-only action. Human review remains mandatory;
-there is no Facebook Page token or publishing endpoint in this integration.
+The subscription workflow renews the seven-day lease daily. Notifications are
+best-effort and depend on Blogger advertising a compatible hub. Editorial
+approval remains mandatory for every Facebook candidate.
