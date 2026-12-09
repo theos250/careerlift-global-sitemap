@@ -1,0 +1,30 @@
+name: Retire legacy Blogger WebSub callback
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "careerlift-sitemap/scripts/unsubscribe_websub.py"
+      - ".github/workflows/unsubscribe-websub.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unsubscribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unsubscribe legacy Netlify WebSub callback
+        run: python careerlift-sitemap/scripts/unsubscribe_websub.py
