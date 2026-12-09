@@ -1,6 +1,16 @@
 name: CareerLift sitemap tests
 
 on:
+  push:
+    branches: [main, "fix/**", "feat/**"]
+    paths:
+      - "careerlift-sitemap/**"
+      - "netlify/functions/**"
+      - ".github/workflows/deploy-netlify.yml"
+      - ".github/workflows/subscribe-websub.yml"
+      - ".github/workflows/unsubscribe-websub.yml"
+      - ".github/workflows/careerlift-sitemap-tests.yml"
+      - ".github/workflows/careerlift-sitemap.yml"
   pull_request:
     paths:
       - "careerlift-sitemap/**"
