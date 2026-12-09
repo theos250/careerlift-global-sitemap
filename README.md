@@ -35,47 +35,43 @@ This URL is not live until the repository's Pages publishing source is set to
 Build and deployment → Source, select **GitHub Actions**. No custom domain or
 DNS change is required.
 
-### Netlify hosting and near-instant Blogger notifications
+### Netlify recovery mirror and Blogger WebSub notifications
 
-The workflow at `.github/workflows/deploy-netlify.yml` deploys the posts-only
-sitemap and the authenticated Netlify WebSub callback. It checks the latest
-Blogger feed every five minutes as a fallback. Blogger's feed supports
-low-latency PubSubHubbub/WebSub updates; the callback requests a GitHub Actions
-workflow dispatch when a signed notification arrives. The separate
-`.github/workflows/subscribe-websub.yml` workflow subscribes and renews the
-feed subscription daily.
+Blogger's native sitemap remains the primary discovery source:
+`https://www.careerliftglobal.com/sitemap.xml`. Netlify is a separate,
+manual recovery mirror hosted on the existing provider-owned
+`netlify.app` subdomain; no custom domain or DNS change is required.
 
-WebSub notifications are best-effort and depend on Blogger advertising a hub
-and the hub accepting the subscription. The five-minute poll remains the
-fallback; neither mechanism guarantees that Google crawls or indexes a URL
-immediately.
+The Netlify function `/.netlify/functions/blogger-websub` verifies Blogger's
+WebSub challenge and HMAC-signed notifications. On a valid notification it
+sends one `repository_dispatch` event to
+`theos250/clg-content-engine`, which refreshes the Facebook candidate-plan
+artifact. The callback does not deploy the sitemap, publish to Facebook, or
+create a remote Facebook schedule.
 
-To enable it:
+The WebSub subscription workflow renews the seven-day subscription daily at
+06:17 UTC (08:17 Kigali time) and can also be run manually. Notifications are
+best-effort; Blogger must advertise a compatible hub and complete callback
+verification. This does not guarantee Google crawling, indexing, ranking or
+traffic.
 
-1. Create a Netlify account and a new site using a provider-owned
-   `netlify.app` subdomain. Do not add a custom domain.
-2. In Netlify, obtain the site's Site ID from Site configuration → General →
-   Site details.
-3. Create a Netlify personal access token.
-4. In GitHub, open this repository's Settings → Secrets and variables →
-   Actions → New repository secret. Add:
-   - `NETLIFY_AUTH_TOKEN` — the Netlify personal access token.
-   - `NETLIFY_SITE_ID` — the Netlify Site ID.
-5. After the workflow is merged into `main`, run Actions → Deploy CareerLift
-   Global sitemap to Netlify → Run workflow.
+The Netlify deployment remains manual. In GitHub repository Settings →
+Secrets and variables → Actions, configure:
+- `NETLIFY_AUTH_TOKEN` — a Netlify personal access token with access to the
+  existing `effervescent-concha-70a086` site.
+- `NETLIFY_SITE_ID` — the actual Netlify Site ID shown in Site configuration
+  → General → Site details, not the site's display name or URL slug.
 
-The first deployment is intentionally manual. It must be tested from the
-publisher's computer and mobile connection before any robots.txt or Search
-Console change. To support Google HTML-file verification of the Netlify
-URL-prefix property, place Google's downloaded verification HTML file at
-`careerlift-sitemap/netlify-verification.html` and commit it before deploying.
-The workflow copies that file to the deployed site's root.
+If a deployment reports `Project not found`, verify that the Site ID is exact
+and that the access token belongs to a team/user with access to that site.
+Do not paste access tokens into chat or commit them.
 
-Once the Netlify URL is verified and Google ownership verification is complete,
-the sitemap can be submitted cross-site using Google's documented process.
-Do not remove the existing GitHub Pages deployment or change Blogger's
-robots.txt until the Netlify endpoint and Search Console processing are
-confirmed.
+After the first successful deployment publishes the function, configure the
+Netlify environment variables described under **WebSub activation and
+secrets** below. The deployment can also copy Google's downloaded verification
+HTML file from `careerlift-sitemap/netlify-verification.html` to the deployed
+site root. Do not change Blogger's robots.txt or replace its native sitemap
+submissions.
 
 ## Blogger sitemap preservation
 
@@ -105,27 +101,29 @@ public URL has been verified.
 
 ### WebSub activation and secrets
 
-After the first deployment has published
+After a successful Netlify deployment has published
 `/.netlify/functions/blogger-websub`, configure these Netlify environment
 variables under **Project configuration → Environment variables**:
 
-- `GITHUB_DISPATCH_TOKEN` — a fine-grained GitHub personal access token
-  restricted to this repository, with **Actions: Read and write** only. It
-  lets the callback dispatch the sitemap workflow; do not grant Contents,
-  Administration, or organization permissions.
-- `WEBSUB_SECRET` — a separate random secret of at least 32 characters.
-  This is used to verify signed notifications from the WebSub hub. Do not use
-  the GitHub token as this secret.
+- `WEBSUB_SECRET` — a random secret of at least 32 characters, shared with
+  the GitHub Actions subscription workflow. It authenticates signed Blogger
+  notifications.
+- `CAREERLIFT_DISPATCH_TOKEN` — a fine-grained GitHub personal access token
+  restricted to the private `theos250/clg-content-engine` repository, with
+  **Contents: Read and write** permission. It allows the callback to send the
+  `blogger_post_published` repository-dispatch event. It does not need
+  Administration, organization, or Actions permissions.
 
-Add the same `WEBSUB_SECRET` as a GitHub Actions repository secret at
-**Settings → Secrets and variables → Actions**. The subscription workflow
-needs it to request signed notifications. Never commit either secret or put
-them in public files.
+Add `WEBSUB_SECRET` as a GitHub Actions repository secret in this repository
+under **Settings → Secrets and variables → Actions**. Never commit either
+secret or paste them into chat.
 
-After setting the Netlify variables, redeploy the site so the function receives
-them. Then run **Actions → Subscribe CareerLift Global Blogger feed to WebSub
-→ Run workflow** once. The workflow discovers Blogger's advertised hub,
-subscribes the Netlify callback, and the hub must complete its verification
-challenge. It renews the subscription daily thereafter. If Blogger does not
-advertise a usable hub, the subscription workflow will fail clearly and the
-five-minute fallback remains available.
+Once the Netlify environment variables are saved, redeploy the Netlify site
+so the function receives them. Then run **Actions → Subscribe or renew
+CareerLift Global Blogger WebSub notifications → Run workflow** once. Confirm
+that the hub completes the callback verification challenge. The workflow
+renews the subscription daily thereafter.
+
+The Facebook workflow remains dry-run only. It produces a review artifact;
+it does not publish or schedule Facebook posts. Human editorial approval is
+still required.
