@@ -1,5 +1,7 @@
 name: Deploy CareerLift Global sitemap to Netlify
 
+# The push trigger is also the controlled manual recovery path for the existing
+# Blogger WebSub callback and candidate-planner dispatch integration.
 on:
   workflow_dispatch:
   push:
