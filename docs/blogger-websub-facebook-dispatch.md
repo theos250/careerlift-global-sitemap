@@ -11,18 +11,26 @@ After an authenticated notification it now:
 The target workflow only fetches the public Blogger feed and uploads a
 15-slot daily Facebook candidate-plan artifact. It does not publish to Facebook.
 
-## Required Netlify environment configuration
+## Required token configuration
 
-The existing `GITHUB_DISPATCH_TOKEN` must be a GitHub token that can access
-both repositories:
-- `theos250/careerlift-global-sitemap` for the existing workflow dispatch.
-- `theos250/clg-content-engine` for repository dispatch.
+Use the secret/environment variable name `CAREERLIFT_DISPATCH_TOKEN`.
+Do not use the `GITHUB_` prefix; GitHub reserves that prefix for its own
+Actions variables and secrets.
 
-For a fine-grained token, include both repositories and grant the required
-Actions write permission for workflow dispatch in the sitemap repository and
-Contents write permission for repository dispatch in the content-engine
-repository. Keep the token in Netlify environment variables only; never commit
-it or print it in logs.
+Configure the same fine-grained GitHub token in both places:
+- GitHub Actions repository secret `CAREERLIFT_DISPATCH_TOKEN` in
+  `theos250/careerlift-global-sitemap`.
+- Netlify environment variable `CAREERLIFT_DISPATCH_TOKEN` for the
+  `effervescent-concha-70a086` site.
+
+The token must include both repositories:
+- `theos250/careerlift-global-sitemap` with Actions: read and write, for
+  the existing workflow dispatch.
+- `theos250/clg-content-engine` with Contents: read and write, for
+  repository dispatch.
+
+Keep the token in secret/environment-variable storage only; never commit it
+or print it in logs.
 
 If the token cannot dispatch the second event, the function returns HTTP 502
 after logging a status-only failure event so the WebSub hub can retry. No

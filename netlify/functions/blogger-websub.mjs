@@ -82,11 +82,11 @@ export default async (request) => {
   logEvent("notification_received", { method: "POST" });
 
   const secret = process.env.WEBSUB_SECRET;
-  const token = process.env.GITHUB_DISPATCH_TOKEN;
+  const token = process.env.CAREERLIFT_DISPATCH_TOKEN;
   if (!secret || !token) {
     logEvent("notification_configuration_missing", {
       hasWebSubSecret: Boolean(secret),
-      hasGitHubDispatchToken: Boolean(token),
+      hasCareerLiftDispatchToken: Boolean(token),
       responseStatus: 503,
     });
     return response(503, "Webhook is not configured");
