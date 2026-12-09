@@ -5,6 +5,7 @@ on:
     paths:
       - "careerlift-sitemap/**"
       - "netlify/functions/**"
+      - ".github/workflows/deploy-netlify.yml"
       - ".github/workflows/careerlift-sitemap-tests.yml"
       - ".github/workflows/careerlift-sitemap.yml"
   workflow_dispatch:
@@ -26,3 +27,5 @@ jobs:
         run: python -m py_compile careerlift-sitemap/scripts/generate_sitemap.py
       - name: Check Netlify function JavaScript syntax
         run: node --check netlify/functions/blogger-websub.mjs
+      - name: Check deployment workflow YAML syntax
+        run: ruby -e "require 'yaml'; YAML.load_file('.github/workflows/deploy-netlify.yml', aliases: true); puts 'Workflow YAML syntax OK'"
