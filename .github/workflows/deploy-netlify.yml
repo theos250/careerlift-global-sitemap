@@ -59,13 +59,13 @@ jobs:
         if: steps.detect.outputs.changed == 'true'
         continue-on-error: true
         env:
-          GITHUB_DISPATCH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN }}
+          CAREERLIFT_DISPATCH_TOKEN: ${{ secrets.CAREERLIFT_DISPATCH_TOKEN }}
         run: |
           python - <<'PY'
           import json, os, sys, urllib.error, urllib.request
-          token = os.environ.get("GITHUB_DISPATCH_TOKEN", "")
+          token = os.environ.get("CAREERLIFT_DISPATCH_TOKEN", "")
           if not token:
-              print("Facebook feed fallback skipped: GITHUB_DISPATCH_TOKEN is not configured.")
+              print("Facebook feed fallback skipped: CAREERLIFT_DISPATCH_TOKEN is not configured.")
               sys.exit(0)
           request = urllib.request.Request(
               "https://api.github.com/repos/theos250/clg-content-engine/dispatches",
