@@ -1,11 +1,6 @@
-name: Retire legacy Blogger WebSub callback
+name: Manually retire CareerLift Global Blogger WebSub notifications
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "careerlift-sitemap/scripts/unsubscribe_websub.py"
-      - ".github/workflows/unsubscribe-websub.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,5 +21,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Unsubscribe legacy Netlify WebSub callback
+      - name: Unsubscribe the Netlify WebSub callback
         run: python careerlift-sitemap/scripts/unsubscribe_websub.py
