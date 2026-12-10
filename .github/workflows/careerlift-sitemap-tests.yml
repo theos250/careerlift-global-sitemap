@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "careerlift-sitemap/**"
-      - "netlify/functions/**"
+      - "netlify/functions/**"\n      - "tests/facebook-publish-scheduler.test.mjs"
       - ".github/workflows/deploy-netlify.yml"
       - ".github/workflows/subscribe-websub.yml"
       - ".github/workflows/unsubscribe-websub.yml"
