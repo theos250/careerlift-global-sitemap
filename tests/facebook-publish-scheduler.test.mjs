@@ -147,3 +147,12 @@ test("read-only Page verification works while publishing is disabled", async () 
   assert.equal(mock.calls[0].method, "GET");
   assert.equal(mock.calls[0].url.includes("graph.facebook.com"), true);
 });
+
+test("rejects scheduled posts without an explicit timezone", async () => {
+  const mock = mockFetch({ version: 1, items: [
+    approved("approved", { scheduled_for: "2026-12-10T06:00:00" }),
+  ] });
+  const result = await processApprovedQueue({ env: ENV, fetchImpl: mock.fetchImpl, now: NOW });
+  assert.equal(result.status, "invalid_approved_items");
+  assert.equal(mock.calls.some(call => call.url.includes("graph.facebook.com")), false);
+});
