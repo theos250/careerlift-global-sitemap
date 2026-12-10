@@ -1,0 +1,28 @@
+name: CareerLift Facebook publisher tests
+
+on:
+  pull_request:
+    paths:
+      - "netlify/functions/facebook-publish-scheduler.mjs"
+      - "tests/facebook-publish-scheduler.test.mjs"
+      - ".github/workflows/facebook-publisher-tests.yml"
+  push:
+    branches:
+      - "feat/facebook-netlify-scheduler"
+    paths:
+      - "netlify/functions/facebook-publish-scheduler.mjs"
+      - "tests/facebook-publish-scheduler.test.mjs"
+      - ".github/workflows/facebook-publisher-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run JavaScript syntax checks
+        run: node --check netlify/functions/facebook-publish-scheduler.mjs
+      - name: Run Facebook publisher safety tests
+        run: node --test tests/facebook-publish-scheduler.test.mjs
