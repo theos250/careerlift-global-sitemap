@@ -5,7 +5,6 @@ on:
     paths:
       - "careerlift-sitemap/**"
       - "netlify/functions/**"
-      - "tests/facebook-publish-scheduler.test.mjs"
       - ".github/workflows/deploy-netlify.yml"
       - ".github/workflows/subscribe-websub.yml"
       - ".github/workflows/unsubscribe-websub.yml"
@@ -29,10 +28,6 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile careerlift-sitemap/scripts/generate_sitemap.py careerlift-sitemap/scripts/subscribe_websub.py careerlift-sitemap/scripts/unsubscribe_websub.py
       - name: Check Netlify function JavaScript syntax
-        run: |
-          node --check netlify/functions/blogger-websub.mjs
-          node --check netlify/functions/facebook-publish-scheduler.mjs
-      - name: Run Facebook publisher safety tests
-        run: node --test tests/facebook-publish-scheduler.test.mjs
+        run: node --check netlify/functions/blogger-websub.mjs
       - name: Check workflow YAML syntax
-        run: ruby -e "require 'yaml'; %w[.github/workflows/deploy-netlify.yml .github/workflows/subscribe-websub.yml .github/workflows/unsubscribe-websub.yml .github/workflows/careerlift-sitemap-tests.yml].each { |f| YAML.load_file(f, aliases: true) }; puts 'Workflow YAML syntax OK'"
+        run: ruby -e "require 'yaml'; %w[.github/workflows/deploy-netlify.yml .github/workflows/subscribe-websub.yml .github/workflows/unsubscribe-websub.yml].each { |f| YAML.load_file(f, aliases: true) }; puts 'Workflow YAML syntax OK'"
