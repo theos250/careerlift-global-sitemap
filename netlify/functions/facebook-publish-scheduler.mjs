@@ -67,7 +67,7 @@ function validateApprovedItem(item) {
     throw new Error("Post link must be an HTTPS CareerLift Global URL.");
   }
   const scheduledValue = String(item.scheduled_for || "");
-  if (!/(Z|[+-]\\d{2}:\\d{2})$/i.test(scheduledValue)) {
+  if (!/(Z|[+-]\d{2}:\d{2})$/i.test(scheduledValue)) {
     throw new Error("scheduled_for must include an explicit timezone offset.");
   }
   const scheduled = Date.parse(scheduledValue);
