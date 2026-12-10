@@ -1,6 +1,11 @@
 name: Manual CareerLift Global Netlify sitemap recovery
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "netlify/functions/facebook-publish-scheduler.mjs"
+      - ".github/workflows/deploy-netlify.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +33,9 @@ jobs:
       - name: Run offline regression tests
         run: python -m unittest discover -s careerlift-sitemap/tests -v
 
+      - name: Run Facebook publisher safety tests
+        run: node --test tests/facebook-publish-scheduler.test.mjs
+
       - name: Discover published posts and generate sitemap
         run: python careerlift-sitemap/scripts/generate_sitemap.py --site "https://www.careerliftglobal.com" --feed "https://www.careerliftglobal.com/feeds/posts/default?alt=atom&max-results=25" --static-urls careerlift-sitemap/static-urls.txt --output public/sitemap.xml --min-posts 800
 
@@ -48,7 +56,7 @@ jobs:
           fi
           touch public/.nojekyll
 
-      - name: Deploy legacy sitemap mirror and callback to Netlify
+      - name: Deploy sitemap and scheduled functions to Netlify
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
