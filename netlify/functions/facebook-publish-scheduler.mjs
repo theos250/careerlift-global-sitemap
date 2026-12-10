@@ -66,7 +66,11 @@ function validateApprovedItem(item) {
   if (url.protocol !== "https:" || !(host === SITE_HOST || host.endsWith("." + SITE_HOST))) {
     throw new Error("Post link must be an HTTPS CareerLift Global URL.");
   }
-  const scheduled = Date.parse(item.scheduled_for || "");
+  const scheduledValue = String(item.scheduled_for || "");
+  if (!/(Z|[+-]\\d{2}:\\d{2})$/i.test(scheduledValue)) {
+    throw new Error("scheduled_for must include an explicit timezone offset.");
+  }
+  const scheduled = Date.parse(scheduledValue);
   if (!Number.isFinite(scheduled)) throw new Error("Post needs a valid ISO-8601 scheduled_for timestamp.");
   return { message, link, scheduled };
 }
