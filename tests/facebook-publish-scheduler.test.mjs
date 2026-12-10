@@ -133,3 +133,17 @@ test("missing credentials fail closed without network requests", async () => {
   assert.equal(result.status, "configuration_missing");
   assert.equal(mock.calls.length, 0);
 });
+
+test("read-only Page verification works while publishing is disabled", async () => {
+  const mock = mockFetch({ version: 1, items: [] });
+  const result = await processApprovedQueue({
+    env: { FACEBOOK_VERIFY_PAGE: "1", FACEBOOK_PAGE_ID: "123456789",
+      FACEBOOK_PAGE_ACCESS_TOKEN: "test-page-token" },
+    fetchImpl: mock.fetchImpl, now: NOW,
+  });
+  assert.equal(result.status, "verified_read_only");
+  assert.equal(result.publishing_enabled, false);
+  assert.equal(mock.calls.length, 1);
+  assert.equal(mock.calls[0].method, "GET");
+  assert.equal(mock.calls[0].url.includes("graph.facebook.com"), true);
+});
