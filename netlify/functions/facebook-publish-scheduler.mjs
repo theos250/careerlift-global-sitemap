@@ -108,13 +108,26 @@ export async function processApprovedQueue({
   fetchImpl = fetch,
   now = new Date(),
 } = {}) {
-  if (env.FACEBOOK_PUBLISH_ENABLED !== "1") {
-    return result("disabled", { published: false, reason: "FACEBOOK_PUBLISH_ENABLED is not 1." });
-  }
-
   const pageId = String(env.FACEBOOK_PAGE_ID || "").trim();
   const pageToken = String(env.FACEBOOK_PAGE_ACCESS_TOKEN || "").trim();
   const githubToken = String(env.CAREERLIFT_DISPATCH_TOKEN || "").trim();
+
+  // Temporary read-only verification mode. It never reads the queue or publishes.
+  if (env.FACEBOOK_VERIFY_PAGE === "1") {
+    if (!pageId || !pageToken) {
+      return result("configuration_missing", { published: false, missing: [
+        ...(!pageId ? ["FACEBOOK_PAGE_ID"] : []),
+        ...(!pageToken ? ["FACEBOOK_PAGE_ACCESS_TOKEN"] : []),
+      ] });
+    }
+    const page = await verifyPage(pageId, pageToken, fetchImpl);
+    return result("verified_read_only", { published: false, page_name: page.page_name,
+      page_id: page.page_id, publishing_enabled: false });
+  }
+
+  if (env.FACEBOOK_PUBLISH_ENABLED !== "1") {
+    return result("disabled", { published: false, reason: "FACEBOOK_PUBLISH_ENABLED is not 1." });
+  }
   if (!pageId || !pageToken || !githubToken) {
     return result("configuration_missing", { published: false, missing: [
       ...(!pageId ? ["FACEBOOK_PAGE_ID"] : []),
